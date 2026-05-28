@@ -139,6 +139,23 @@ module rear_edge_holes() {
     }
 }
 
+module seam_dowel_holes() {
+    dowel_y_positions = [total_depth * 0.2, total_depth * 0.5, total_depth * 0.8];
+    for (y = dowel_y_positions) {
+        translate([split_x, y, plate_thickness / 2])
+            rotate([0, 90, 0])
+                cylinder(h = dowel_h + _eps * 2, d = dowel_d, center = true);
+    }
+}
+
+module seam_screw_holes() {
+    screw_y_positions = [total_depth * 0.1, total_depth * 0.4, total_depth * 0.6, total_depth * 0.9];
+    for (y = screw_y_positions) {
+        translate([split_x, y, 0])
+            countersunk_hole();
+    }
+}
+
 module left_piece() {
     difference() {
         union() {
@@ -155,6 +172,8 @@ module left_piece() {
         front_edge_holes();
         rear_edge_holes();
         bottom_anchor_holes();
+        seam_dowel_holes();
+        seam_screw_holes();
     }
 }
 
@@ -175,6 +194,8 @@ module right_piece() {
         front_edge_holes();
         rear_edge_holes();
         bottom_anchor_holes();
+        seam_dowel_holes();
+        seam_screw_holes();
     }
 }
 
