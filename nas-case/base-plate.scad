@@ -156,6 +156,27 @@ module seam_screw_holes() {
     }
 }
 
+module psu_vent_slots() {
+    slot_w = 3;
+    slot_gap = 6;
+    slot_length = psu_depth - 10;
+    slot_x_start = split_x + 4;
+    for (i = [0:floor((psu_width - 8) / slot_gap)]) {
+        slot_x = slot_x_start + i * slot_gap;
+        if (slot_x + slot_w < split_x + psu_width - 2) {
+            translate([slot_x, psu_pocket_y + 5, plate_thickness - psu_pocket_depth - _eps])
+                cube([slot_w, slot_length, psu_pocket_depth + _eps]);
+        }
+    }
+}
+
+module cable_pass_through() {
+    slot_w = 8;
+    slot_l = 60;
+    translate([x_zone1 + (pcie_gap - slot_w) / 2, total_depth * 0.3, -_eps])
+        cube([slot_w, slot_l, plate_thickness + 2 * _eps]);
+}
+
 module left_piece() {
     difference() {
         union() {
@@ -174,6 +195,7 @@ module left_piece() {
         bottom_anchor_holes();
         seam_dowel_holes();
         seam_screw_holes();
+        cable_pass_through();
     }
 }
 
@@ -190,6 +212,7 @@ module right_piece() {
                 cube([right_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
         }
         psu_pocket();
+        psu_vent_slots();
         right_edge_holes();
         front_edge_holes();
         rear_edge_holes();
@@ -199,8 +222,21 @@ module right_piece() {
     }
 }
 
-// Render left piece (comment out to render right)
-// left_piece();
+module render_left() {
+    left_piece();
+}
 
-// Render right piece (comment out to render left)
-right_piece();
+module render_right() {
+    translate([-split_x, 0, 0])
+        right_piece();
+}
+
+module render_both() {
+    left_piece();
+    translate([total_width + 10, 0, 0])
+        right_piece();
+}
+
+render_both();
+// render_left();
+// render_right();
