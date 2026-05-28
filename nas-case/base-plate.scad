@@ -42,17 +42,22 @@ assert(psu_pocket_depth < plate_thickness, "PSU pocket must not pierce plate");
 
 // --- Motherboard ---
 mobo_standoff_h = 6.5;                            // standard Mini ITX standoff height
-mobo_standoff_d = 6;                              // boss diameter for M3 insert
-mobo_mount_inset = 6.35;                          // distance from mobo edge to mount hole center (Mini ITX spec)
+mobo_standoff_d = 6;                              // boss outer diameter
+mobo_insert_d = 4;                                // heat-set insert hole diameter
 mobo_x = x_zone2;                                 // mobo left edge X
-mobo_front_y = total_depth - mobo_size;           // mobo front edge Y
+mobo_front_y = total_depth - mobo_size;           // mobo front edge Y (25)
 
-// --- Fan cutout ---
-fan_size = 120;
-fan_offset_from_front = 25;
-fan_hole_spacing = 105;                           // standard 120mm fan corner spacing
-fan_cutout_x = (total_width - fan_size) / 2;
-fan_cutout_y = fan_offset_from_front;
+// Mini ITX mounting hole positions relative to board edges
+// Front edge (non-I/O): x_inset=6.35, y_inset=5.08
+// Rear edge (I/O side): x_inset=8.9, y_inset=6.35
+mobo_front_x_inset = 6.35;
+mobo_front_y_inset = 5.08;
+mobo_rear_x_inset = 8.9;
+mobo_rear_y_inset = 6.35;
+
+// --- Layer airflow pass-through ---
+pass_through_size = 120;
+pass_through_y = 25;                              // distance from front edge
 
 // --- Fasteners ---
 m3_shaft_d = 3.2;                                 // clearance hole for M3
@@ -70,28 +75,38 @@ module full_plate() {
 }
 
 module mobo_standoffs() {
-    for (dx = [mobo_mount_inset, mobo_size - mobo_mount_inset]) {
-        for (dy = [mobo_mount_inset, mobo_size - mobo_mount_inset]) {
-            translate([mobo_x + dx, mobo_front_y + dy, plate_thickness - _eps])
-                cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
-        }
-    }
+    // Mini ITX: 4 holes at asymmetric insets per spec
+    // Front row (non-I/O edge)
+    translate([mobo_x + mobo_front_x_inset, mobo_front_y + mobo_front_y_inset, plate_thickness - _eps])
+        cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
+    translate([mobo_x + mobo_size - mobo_front_x_inset, mobo_front_y + mobo_front_y_inset, plate_thickness - _eps])
+        cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
+    // Rear row (I/O edge)
+    translate([mobo_x + mobo_rear_x_inset, mobo_front_y + mobo_size - mobo_rear_y_inset, plate_thickness - _eps])
+        cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
+    translate([mobo_x + mobo_size - mobo_rear_x_inset, mobo_front_y + mobo_size - mobo_rear_y_inset, plate_thickness - _eps])
+        cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
 }
 
-module fan_cutout() {
-    translate([fan_cutout_x, fan_cutout_y, -_eps])
-        cube([fan_size, fan_size, plate_thickness + 2 * _eps]);
+module mobo_standoff_insert_holes() {
+    // 4mm diameter holes for M3 heat-set inserts, centered in each standoff
+    // Front row
+    translate([mobo_x + mobo_front_x_inset, mobo_front_y + mobo_front_y_inset, -_eps])
+        cylinder(h = plate_thickness + mobo_standoff_h + 2 * _eps, d = mobo_insert_d);
+    translate([mobo_x + mobo_size - mobo_front_x_inset, mobo_front_y + mobo_front_y_inset, -_eps])
+        cylinder(h = plate_thickness + mobo_standoff_h + 2 * _eps, d = mobo_insert_d);
+    // Rear row
+    translate([mobo_x + mobo_rear_x_inset, mobo_front_y + mobo_size - mobo_rear_y_inset, -_eps])
+        cylinder(h = plate_thickness + mobo_standoff_h + 2 * _eps, d = mobo_insert_d);
+    translate([mobo_x + mobo_size - mobo_rear_x_inset, mobo_front_y + mobo_size - mobo_rear_y_inset, -_eps])
+        cylinder(h = plate_thickness + mobo_standoff_h + 2 * _eps, d = mobo_insert_d);
 }
 
-module fan_mounting_holes() {
-    hole_x = fan_cutout_x + (fan_size - fan_hole_spacing) / 2;
-    hole_y = fan_cutout_y + (fan_size - fan_hole_spacing) / 2;
-    for (dx = [0, fan_hole_spacing]) {
-        for (dy = [0, fan_hole_spacing]) {
-            translate([hole_x + dx, hole_y + dy, -_eps])
-                cylinder(h = plate_thickness + 2 * _eps, d = m3_shaft_d);
-        }
-    }
+module layer_pass_through() {
+    // 120×120mm opening for airflow between layers
+    pass_through_x = (total_width - pass_through_size) / 2;
+    translate([pass_through_x, pass_through_y, -_eps])
+        cube([pass_through_size, pass_through_size, plate_thickness + 2 * _eps]);
 }
 
 module countersunk_hole() {
@@ -103,38 +118,15 @@ module countersunk_hole() {
 }
 
 module left_edge_holes() {
-    for (y = [10:40:total_depth - 10]) {
+    for (y = [30, total_depth * 0.5, total_depth - 30]) {
         translate([left_wall / 2, y, 0])
             countersunk_hole();
     }
 }
 
 module right_edge_holes() {
-    for (y = [10:40:total_depth - 10]) {
+    for (y = [30, total_depth * 0.5, total_depth - 30]) {
         translate([split_x + right_wall / 2, y, 0])
-            countersunk_hole();
-    }
-}
-
-module bottom_anchor_holes() {
-    for (x = [20:50:total_width - 20]) {
-        for (y = [fan_cutout_y + fan_size + 10:50:total_depth - 15]) {
-            translate([x, y, 0])
-                countersunk_hole();
-        }
-    }
-}
-
-module front_edge_holes() {
-    for (x = [10:40:total_width - 10]) {
-        translate([x, 5, 0])
-            countersunk_hole();
-    }
-}
-
-module rear_edge_holes() {
-    for (x = [10:40:total_width - 10]) {
-        translate([x, total_depth - 5, 0])
             countersunk_hole();
     }
 }
@@ -187,12 +179,9 @@ module left_piece() {
             }
             mobo_standoffs();
         }
-        fan_cutout();
-        fan_mounting_holes();
+        layer_pass_through();
+        mobo_standoff_insert_holes();
         left_edge_holes();
-        front_edge_holes();
-        rear_edge_holes();
-        bottom_anchor_holes();
         seam_dowel_holes();
         seam_screw_holes();
         cable_pass_through();
@@ -214,9 +203,6 @@ module right_piece() {
         psu_pocket();
         psu_vent_slots();
         right_edge_holes();
-        front_edge_holes();
-        rear_edge_holes();
-        bottom_anchor_holes();
         seam_dowel_holes();
         seam_screw_holes();
     }
