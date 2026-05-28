@@ -94,6 +94,51 @@ module fan_mounting_holes() {
     }
 }
 
+module countersunk_hole() {
+    // M3 countersunk through-hole: shaft clearance + conical countersink from top face
+    translate([0, 0, -_eps])
+        cylinder(h = plate_thickness + 2 * _eps, d = m3_shaft_d);
+    translate([0, 0, plate_thickness - m3_cs_depth])
+        cylinder(h = m3_cs_depth + _eps, d1 = m3_shaft_d, d2 = m3_head_d);
+}
+
+module left_edge_holes() {
+    for (y = [10:40:total_depth - 10]) {
+        translate([left_wall / 2, y, 0])
+            countersunk_hole();
+    }
+}
+
+module right_edge_holes() {
+    for (y = [10:40:total_depth - 10]) {
+        translate([split_x + right_wall / 2, y, 0])
+            countersunk_hole();
+    }
+}
+
+module bottom_anchor_holes() {
+    for (x = [20:50:total_width - 20]) {
+        for (y = [fan_cutout_y + fan_size + 10:50:total_depth - 15]) {
+            translate([x, y, 0])
+                countersunk_hole();
+        }
+    }
+}
+
+module front_edge_holes() {
+    for (x = [10:40:total_width - 10]) {
+        translate([x, 5, 0])
+            countersunk_hole();
+    }
+}
+
+module rear_edge_holes() {
+    for (x = [10:40:total_width - 10]) {
+        translate([x, total_depth - 5, 0])
+            countersunk_hole();
+    }
+}
+
 module left_piece() {
     difference() {
         union() {
@@ -106,6 +151,10 @@ module left_piece() {
         }
         fan_cutout();
         fan_mounting_holes();
+        left_edge_holes();
+        front_edge_holes();
+        rear_edge_holes();
+        bottom_anchor_holes();
     }
 }
 
@@ -122,6 +171,10 @@ module right_piece() {
                 cube([right_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
         }
         psu_pocket();
+        right_edge_holes();
+        front_edge_holes();
+        rear_edge_holes();
+        bottom_anchor_holes();
     }
 }
 
