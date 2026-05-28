@@ -72,20 +72,40 @@ module full_plate() {
 module mobo_standoffs() {
     for (dx = [mobo_mount_inset, mobo_size - mobo_mount_inset]) {
         for (dy = [mobo_mount_inset, mobo_size - mobo_mount_inset]) {
-            translate([mobo_x + dx, mobo_front_y + dy, plate_thickness])
+            translate([mobo_x + dx, mobo_front_y + dy, plate_thickness - _eps])
                 cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
         }
     }
 }
 
-module left_piece() {
-    union() {
-        intersection() {
-            full_plate();
-            translate([0, 0, -_eps])
-                cube([left_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+module fan_cutout() {
+    translate([fan_cutout_x, fan_cutout_y, -_eps])
+        cube([fan_size, fan_size, plate_thickness + 2 * _eps]);
+}
+
+module fan_mounting_holes() {
+    hole_x = fan_cutout_x + (fan_size - fan_hole_spacing) / 2;
+    hole_y = fan_cutout_y + (fan_size - fan_hole_spacing) / 2;
+    for (dx = [0, fan_hole_spacing]) {
+        for (dy = [0, fan_hole_spacing]) {
+            translate([hole_x + dx, hole_y + dy, -_eps])
+                cylinder(h = plate_thickness + 2 * _eps, d = m3_shaft_d);
         }
-        mobo_standoffs();
+    }
+}
+
+module left_piece() {
+    difference() {
+        union() {
+            intersection() {
+                full_plate();
+                translate([0, 0, -_eps])
+                    cube([left_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+            }
+            mobo_standoffs();
+        }
+        fan_cutout();
+        fan_mounting_holes();
     }
 }
 
