@@ -1,0 +1,66 @@
+// base-plate.scad — Parametric mobo base plate for 2-layer NAS case
+// Full assembly: 241.5mm (W) × 195mm (D) × 6mm (H)
+// Renders two pieces: left (195×195) and right (46.5×195)
+
+// --- External constraints ---
+bed_max = 210;
+
+// --- Plate dimensions ---
+plate_thickness = 6;
+total_width = 241.5;
+total_depth = 195;
+
+// --- Wall thicknesses ---
+left_wall = 6;
+right_wall = 6;
+
+// --- Internal zones (top-down, left-to-right) ---
+pcie_gap = 19;
+mobo_size = 170;
+psu_width = 40.5;
+
+// --- Zone X-offsets (cumulative from left edge) ---
+x_zone0 = 0;                                      // left edge
+x_zone1 = left_wall;                               // PCIe gap start
+x_zone2 = x_zone1 + pcie_gap;                     // mobo start
+x_zone3 = x_zone2 + mobo_size;                    // PSU start
+x_zone4 = x_zone3 + psu_width;                    // right wall start
+assert(x_zone4 + right_wall == total_width);
+
+// --- Print split: left piece (195×195), right piece (46.5×195) ---
+split_x = x_zone3;                                // splits at mobo/PSU boundary
+left_piece_w = split_x;
+right_piece_w = total_width - split_x;
+assert(left_piece_w <= bed_max);
+assert(right_piece_w <= bed_max);
+
+// --- PSU pocket ---
+psu_depth = 150;                                  // PSU length (front-to-back)
+psu_pocket_depth = 5;                             // recess into plate, must leave ≥1mm floor
+psu_pocket_y = total_depth - psu_depth;           // pocket starts this far from front
+assert(psu_pocket_depth < plate_thickness, "PSU pocket must not pierce plate");
+
+// --- Motherboard ---
+mobo_standoff_h = 6.5;                            // standard Mini ITX standoff height
+mobo_standoff_d = 6;                              // boss diameter for M3 insert
+mobo_mount_inset = 6.35;                          // distance from mobo edge to mount hole center (Mini ITX spec)
+mobo_x = x_zone2;                                 // mobo left edge X
+mobo_front_y = total_depth - mobo_size;           // mobo front edge Y
+
+// --- Fan cutout ---
+fan_size = 120;
+fan_offset_from_front = 25;
+fan_hole_spacing = 105;                           // standard 120mm fan corner spacing
+fan_cutout_x = (total_width - fan_size) / 2;
+fan_cutout_y = fan_offset_from_front;
+
+// --- Fasteners ---
+m3_shaft_d = 3.2;                                 // clearance hole for M3
+m3_head_d = 5.5;                                  // flathead countersink head diameter
+m3_cs_depth = 2.5;                                // countersink depth
+dowel_d = 3;                                      // alignment pin diameter
+dowel_h = 8;                                      // alignment pin length (4mm into each piece)
+
+// --- Render quality ---
+$fn = 40;
+_eps = 0.1;
