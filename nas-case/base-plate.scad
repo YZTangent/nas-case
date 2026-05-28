@@ -69,11 +69,23 @@ module full_plate() {
     cube([total_width, total_depth, plate_thickness]);
 }
 
+module mobo_standoffs() {
+    for (dx = [mobo_mount_inset, mobo_size - mobo_mount_inset]) {
+        for (dy = [mobo_mount_inset, mobo_size - mobo_mount_inset]) {
+            translate([mobo_x + dx, mobo_front_y + dy, plate_thickness])
+                cylinder(h = mobo_standoff_h, d = mobo_standoff_d);
+        }
+    }
+}
+
 module left_piece() {
-    intersection() {
-        full_plate();
-        translate([0, 0, -_eps])
-            cube([left_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+    union() {
+        intersection() {
+            full_plate();
+            translate([0, 0, -_eps])
+                cube([left_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+        }
+        mobo_standoffs();
     }
 }
 
