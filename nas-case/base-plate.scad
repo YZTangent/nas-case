@@ -77,11 +77,19 @@ module left_piece() {
     }
 }
 
+module psu_pocket() {
+    translate([split_x + _eps, psu_pocket_y, plate_thickness - psu_pocket_depth])
+        cube([psu_width - _eps, psu_depth, psu_pocket_depth + _eps]);
+}
+
 module right_piece() {
-    intersection() {
-        full_plate();
-        translate([split_x - _eps, 0, -_eps])
-            cube([right_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+    difference() {
+        intersection() {
+            full_plate();
+            translate([split_x - _eps, 0, -_eps])
+                cube([right_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+        }
+        psu_pocket();
     }
 }
 
