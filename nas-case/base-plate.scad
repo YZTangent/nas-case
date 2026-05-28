@@ -64,3 +64,29 @@ dowel_h = 8;                                      // alignment pin length (4mm i
 // --- Render quality ---
 $fn = 40;
 _eps = 0.1;
+
+module full_plate() {
+    cube([total_width, total_depth, plate_thickness]);
+}
+
+module left_piece() {
+    intersection() {
+        full_plate();
+        translate([0, 0, -_eps])
+            cube([left_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+    }
+}
+
+module right_piece() {
+    intersection() {
+        full_plate();
+        translate([split_x - _eps, 0, -_eps])
+            cube([right_piece_w + _eps, total_depth + _eps, plate_thickness + 2 * _eps]);
+    }
+}
+
+// Render left piece (comment out to render right)
+// left_piece();
+
+// Render right piece (comment out to render left)
+right_piece();
